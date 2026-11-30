@@ -22,11 +22,20 @@ function action(parent, label, run){
     try { $("notice").textContent=""; await run(); } catch(e){report(e);} finally {button.disabled=false;}
   };
 }
+let section = "planned";
+function selectSection(value){
+  section = value;
+  for(const id of ["planned","history"]) $(id).setAttribute("aria-pressed", String(section === id));
+}
+for(const id of ["planned","history"]){
+  $(id).onclick = () => {selectSection(id); refresh().catch(report);};
+}
 async function refresh(){
   const rows = await api("workouts");
   const list = $("list");
   list.replaceChildren();
   for(const row of rows.filter(r=>!$("filter").value || r.starts.startsWith($("filter").value))){
+    if ((row.status === "planned") !== (section === "planned")) continue;
     const card = add(list,"article","");
     const path = "workouts/"+row.id;
     add(card,"h3",row.sport+" · "+row.city);
@@ -58,6 +67,7 @@ form.onsubmit=async e=>{
   e.preventDefault();const button=form.querySelector("button");button.disabled=true;
   try{
     await api("workouts","POST",Object.fromEntries(new FormData(form)));
+    selectSection("planned");
     $("filter").value="";await refresh();$("notice").textContent="Тренировка добавлена";
   }catch(e){report(e);}finally{button.disabled=false;}
 };
@@ -70,3 +80,4 @@ async function init(){
   await refresh();
 }
 init().catch(report);
+

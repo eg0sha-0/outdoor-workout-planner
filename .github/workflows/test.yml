@@ -8,5 +8,8 @@ jobs:
       - run: docker compose up --build -d
       - run: curl --retry 12 --retry-delay 2 --retry-all-errors --fail http://localhost:8000/api/session
       - run: docker compose exec -T web python -m pytest -q
+      - run: python -m venv /tmp/ui-tests && /tmp/ui-tests/bin/pip install playwright
+      - run: /tmp/ui-tests/bin/python ui_history.py
       - if: always()
         run: docker compose down -v
+
