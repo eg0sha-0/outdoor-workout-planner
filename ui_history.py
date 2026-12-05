@@ -1,6 +1,8 @@
 """Browser acceptance check against the running Compose application."""
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+import subprocess
+from uuid import UUID
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -18,6 +20,18 @@ with sync_playwright() as playwright:
         page.get_by_role("button", name="Добавить тренировку").click()
         card = cards.filter(has_text=sport)
         expect(card).to_be_visible()
+        if action == "Завершить":
+            card.get_by_role("button", name=action).click()
+            expect(page.get_by_role("status")).to_contain_text("после её окончания")
+            # Move only this browser test fixture into the past.
+            cookie = next(c for c in page.context.cookies() if c["name"] == "calendar")
+            owner = UUID(cookie["value"])
+            subprocess.run([
+                "docker", "compose", "exec", "-T", "db", "psql", "-U", "postgres",
+                "-d", "planner", "-v", "ON_ERROR_STOP=1", "-c",
+                f"UPDATE workouts SET starts = starts - interval '2 days' WHERE owner = '{owner}'",
+            ], check=True)
+            page.reload()
         card.get_by_role("button", name=action).click()
         expect(card).to_have_count(0)
     page.reload()

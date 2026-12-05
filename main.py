@@ -136,6 +136,10 @@ def status(wid: int, value: Literal["done","cancelled"], user: Owner):
         row = get_row(db, user, wid, lock=True)
         if row["status"] not in ("planned", value):
             raise HTTPException(409, "Тренировка уже закрыта")
+        if value == "done" and row["status"] == "planned":
+            ends = row["starts"] + timedelta(minutes=row["minutes"])
+            if now() < ends:
+                raise HTTPException(409, "Тренировку можно завершить после её окончания")
         db.execute("UPDATE workouts SET status=%s WHERE id=%s", (value, wid))
     return {"status": value}
 
