@@ -40,6 +40,11 @@ def test_move_persists_once(monkeypatch):
             assert client.post(path+"/move",json=move).status_code == 409
             assert client.get("/api/workouts").json()[0]["starts"] == suggested
             assert client.get(path+"/history").json() == [move]
+            ends = datetime.fromisoformat(suggested) + timedelta(minutes=body["minutes"])
+            monkeypatch.setattr(main, "now", lambda: ends - timedelta(minutes=1))
+            assert client.put(path+"/status?value=done").status_code == 409
+            assert client.get("/api/workouts").json()[0]["status"] == "planned"
+            monkeypatch.setattr(main, "now", lambda: ends)
             assert client.put(path+"/status?value=done").json()["status"] == "done"
             client.cookies.clear()
             client.get("/api/session")
