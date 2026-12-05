@@ -51,7 +51,7 @@ def evaluate(row, hours, now):
 
     original = samples(start)
     result = dict(hours=original, suitable=suitable(original), suggestion=None)
-    if original and not result["suitable"]:
+    if not result["suitable"]:
         options = [t for t in hours if t.date() == start.date() and t >= now
                    and (t + duration - timedelta(seconds=1)).date() == start.date()
                    and suitable(samples(t))]

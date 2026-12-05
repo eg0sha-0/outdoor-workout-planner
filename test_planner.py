@@ -17,6 +17,17 @@ def test_missing_second_hour():
     assert evaluate(limits, {hour: [15,10,12]}, hour)["hours"] == []
 
 
+def test_incomplete_forecast_can_offer_another_complete_window():
+    partial = {hour: [15,10,12], hour + timedelta(hours=2): [16,10,12],
+               hour + timedelta(hours=3): [17,10,12]}
+    row = dict(limits, starts=hour, minutes=120)
+    result = evaluate(row, partial, hour)
+    assert result["hours"] == []
+    assert result["suggestion"] == hour + timedelta(hours=2)
+    del partial[hour + timedelta(hours=3)]
+    assert evaluate(row, partial, hour)["suggestion"] is None
+
+
 def test_no_suitable_window():
     assert evaluate(dict(limits, wind=5), hours, hour)["suggestion"] is None
 
