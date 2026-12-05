@@ -46,6 +46,7 @@ async function refresh(){
         const f = await api(path+"/forecast");
         details.replaceChildren();
         f.hours.forEach(([t,r,w],i)=>add(details,"p",String(Number(row.starts.slice(11,13))+i).padStart(2,"0")+":00 · "+t+" °C · осадки "+r+"% · ветер "+w+" км/ч"));
+        if (!f.hours.length && f.suggestion) add(details,"p","На исходное время нет полного прогноза");
         if(f.suggestion) action(details,"Перенести на "+stamp(f.suggestion),async()=>{
           await api(path+"/move","POST",{previous:row.starts,replacement:f.suggestion}); await refresh();
         });
